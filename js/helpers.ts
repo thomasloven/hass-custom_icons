@@ -40,7 +40,7 @@ export const loadConfigDashboard = async () => {
 };
 
 export const renderIcon = (icon) => {
-  if (!icon) return null;
+  if (!icon) return { path: "", viewBox: [0, 0, 0, 0] };
 
   let renderedIcon;
   if (icon.renderer == "iconify") {

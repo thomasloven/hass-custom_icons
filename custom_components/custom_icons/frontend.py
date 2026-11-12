@@ -141,8 +141,9 @@ async def ws_get_icon(
         for collection in collections:
             if prefix in await collection.prefixes(hass):
                 icn = await collection.icon(hass, prefix, icon)
-                icn.update({"prefix": prefix, "icon": icon})
-                icon_cache[prefix][icon] = icn
+                if icn is not None:
+                    icn.update({"prefix": prefix, "icon": icon})
+                    icon_cache[prefix][icon] = icn
 
     connection.send_result(msg["id"], icn)
 

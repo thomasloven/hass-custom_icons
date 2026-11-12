@@ -1,30 +1,22 @@
 import { svg } from "lit";
 import { hass, renderIcon } from "../helpers";
 
-const icon_cache = {};
-const list_cache = {};
+const icon_cache: Record<string, Record<string, any>> = {};
+const list_cache: Record<string, string[]> = {};
 (window as any).icon_cache = icon_cache;
 
-const getIconQueue = [];
+const getIconQueue: [string, string, (value: unknown) => void][] = [];
 const _getIcon = async (iconSet: string, iconName: string) => {
-  if (iconName.includes("#")) {
-    iconName = iconName.split("#")[0];
-  }
   if (!icon_cache[iconSet]?.[iconName]) {
-    const list = await getIconList(iconSet);
-    if (!list.some((i) => i.name == iconName)) {
-      return { path: "", viewBox: [0, 0, 0, 0] };
-    }
     const conn = (await hass()).connection;
     const icon = await conn.sendMessagePromise({
       type: "custom_icons/icon",
       set: iconSet,
       icon: iconName,
     });
-
     icon_cache[iconSet][iconName] = renderIcon(icon);
   }
-  return icon_cache[iconSet][iconName];
+  return icon_cache[iconSet]?.[iconName];
 };
 
 const _preload_cache = async (iconSet: string) => {
@@ -53,11 +45,16 @@ const queueWorker = async () => {
 };
 
 const getIcon = (iconSet: string, iconName: string) => {
-  const promise = new Promise((resolve) =>
-    getIconQueue.push([iconSet, iconName, resolve])
-  );
+  if (iconName.includes("#")) {
+    iconName = iconName.split("#")[0];
+  }
 
-  return promise;
+  const cached = icon_cache[iconSet]?.[iconName];
+  if (cached) return Promise.resolve(cached);
+
+  return new Promise((resolve) =>
+    getIconQueue.push([iconSet, iconName, resolve]),
+  );
 };
 
 queueWorker();
@@ -88,18 +85,17 @@ const setup = async () => {
   for (const prefix of sets) {
     icon_cache[prefix] = {};
     wnd.customIcons[prefix] = {
-      getIcon: (iconName) => getIcon(prefix, iconName),
+      getIcon: (iconName: string) => getIcon(prefix, iconName),
       getIconList: () => getIconList(prefix),
     };
     _preload_cache(prefix);
   }
 
   // Backwards compatibility with hass-fontawesome
-
-  const add_alias = (set, alias) => {
+  const add_alias = (set: string, alias: string) => {
     if (sets.includes(set)) {
       wnd.customIcons[alias] = {
-        getIcon: (iconName) => getIcon(set, iconName),
+        getIcon: (iconName: string) => getIcon(set, iconName),
         getIconList: () => [],
       };
     }
@@ -108,9 +104,23 @@ const setup = async () => {
   add_alias("fa6-regular", "far");
   add_alias("fa6-solid", "fas");
   add_alias("fa6-brands", "fab");
+
+  customElements.whenDefined("ha-icon").then(() => {
+    const visit = (parent: Document | ShadowRoot) => {
+      parent.querySelectorAll("*").forEach((el) => {
+        if (el.localName == "ha-icon" && (el as any)._legacy) {
+          (el as any)._loadIcon?.();
+        }
+        if (el.shadowRoot) visit(el.shadowRoot);
+      });
+    };
+    visit(document);
+  });
 };
 
-const customIconRegistered = setup().catch(() => console.error("Couldn't add custom icons to frontend"));
+const customIconRegistered = setup().catch(() =>
+  console.error("Couldn't add custom icons to frontend"),
+);
 
 interface Icon {
   path: string;
@@ -126,8 +136,11 @@ interface CustomIcon extends Icon {
 // Fullcolor support patch of ha-icon
 customElements.whenDefined("ha-icon").then(() => {
   const HaIcon = customElements.get("ha-icon");
-  const o_setCustomPath = HaIcon.prototype._setCustomPath;
-  HaIcon.prototype._setCustomPath = async function (promise, requestedIcon) {
+  const o_setCustomPath = HaIcon!.prototype._setCustomPath;
+  HaIcon!.prototype._setCustomPath = async function (
+    promise: PromiseLike<CustomIcon>,
+    requestedIcon: CustomIcon,
+  ) {
     await o_setCustomPath?.bind(this)?.(promise, requestedIcon);
 
     const icon: CustomIcon = await promise;
@@ -154,10 +167,10 @@ customElements.whenDefined("ha-icon").then(() => {
     }
   };
 
-  const o_loadIcon = HaIcon.prototype._loadIcon;
-  HaIcon.prototype._loadIcon = async function () {
+  const o_loadIcon = HaIcon!.prototype._loadIcon;
+  HaIcon!.prototype._loadIcon = async function () {
     await customIconRegistered;
-    await o_loadIcon?.call(this);
+    await o_loadIcon?.call?.(this);
 
     if (this.icon && this.icon.format !== "custom_icons") {
       this.updateComplete.then(async () => {
