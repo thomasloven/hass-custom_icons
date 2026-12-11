@@ -15,10 +15,10 @@ from .iconset_base import IconSetCollection
 LOGGER = logging.getLogger(__name__)
 
 LOADER_URL = f"/{DOMAIN}/main.js"
-LOADER_JS = f"custom_components/{DOMAIN}/loader.js?1.1.0"
+LOADER_JS = f"custom_components/{DOMAIN}/loader.js"
 
 PANEL_URL = f"/{DOMAIN}/panel.js"
-PANEL_JS = f"custom_components/{DOMAIN}/panel.js?1.1.0"
+PANEL_JS = f"custom_components/{DOMAIN}/panel.js"
 
 
 collections: list[IconSetCollection] = [
@@ -217,14 +217,14 @@ async def async_register_custom_icons_frontend(hass: HomeAssistant):
         ]
     )
 
-    add_extra_js_url(hass, LOADER_URL)
+    add_extra_js_url(hass, f"{LOADER_URL}?1.1.1")
 
     await panel_custom.async_register_panel(
         hass=hass,
         frontend_url_path=DOMAIN + "-config",
         config_panel_domain=DOMAIN,
         webcomponent_name="custom-icons-panel",
-        module_url=PANEL_URL,
+        module_url=f"{PANEL_URL}?1.1.1",
         embed_iframe=False,
         require_admin=True,
     )
