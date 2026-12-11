@@ -15,10 +15,10 @@ from .iconset_base import IconSetCollection
 LOGGER = logging.getLogger(__name__)
 
 LOADER_URL = f"/{DOMAIN}/main.js"
-LOADER_JS = f"custom_components/{DOMAIN}/loader.js"
+LOADER_JS = f"custom_components/{DOMAIN}/loader.js?1.1.0"
 
 PANEL_URL = f"/{DOMAIN}/panel.js"
-PANEL_JS = f"custom_components/{DOMAIN}/panel.js"
+PANEL_JS = f"custom_components/{DOMAIN}/panel.js?1.1.0"
 
 
 collections: list[IconSetCollection] = [
