@@ -26,8 +26,7 @@ export class CustomIconsDownloadCard extends LitElement {
 
   render() {
     return html`
-      <ha-card outlined>
-        <h1 class="card-header">Custom icons</h1>
+      <ha-card outlined header="Custom icons">
         <div class="card-content">
           <ha-alert alert-type="warning" title="Dangers of external SVG icons">
             SVG icons cat theoretically contain javascript and listeners or link

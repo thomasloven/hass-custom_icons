@@ -41,13 +41,15 @@ class BrowserModPanel extends LitElement {
         ></ha-menu-button>
         <div slot="title">Custom Icon Settings</div>
 
-        <ha-config-section .narrow=${this.narrow} full-width>
+        <div class="content">
           <custom-icons-download-card
             .hass=${this.hass}
             @reload=${() => this._get_sets()}
             @clear=${() => this._clear()}
           >
           </custom-icons-download-card>
+        </div>
+        <div class="content">
           ${this.sets
             ? html`
                 <custom-icons-select-set-card
@@ -55,10 +57,8 @@ class BrowserModPanel extends LitElement {
                   .sets=${this.sets}
                 ></custom-icons-select-set-card>
               `
-            : html`<ha-card outlined
-                ><div class="card-content"><p>Loading...</p></div></ha-card
-              >`}
-        </ha-config-section>
+            : html` <ha-card outlined header="Loading..."> </ha-card> `}
+        </div>
       </ha-top-app-bar-fixed>
     `;
   }
@@ -80,6 +80,12 @@ class BrowserModPanel extends LitElement {
         a {
           color: var(--primary-text-color);
           text-decoration: none;
+        }
+
+        .content {
+          padding: var(--ha-space-7) var(--ha-space-5) var(--ha-space-4);
+          max-width: 1040px;
+          margin 0px auto;
         }
 
         .card-header {

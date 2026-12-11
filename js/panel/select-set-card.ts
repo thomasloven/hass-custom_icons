@@ -10,12 +10,29 @@ class CustomIconsIcon extends LitElement {
   render() {
     return unsafeHTML(renderIconHTML(this.icon));
   }
+
+  static get styles() {
+    return css`
+      :host {
+        fill: currentColor;
+        font-size: 2.5em;
+        vertical-align: top;
+        margin-right: 4px;
+        transition: font-size 0.2s;
+      }
+      :host(:hover) {
+        color: var(--accent-color);
+      }
+    `;
+  }
 }
 
 @customElement("custom-icons-select-set-card")
 export class CustomIconsSelectSetCard extends LitElement {
   @property() hass;
   @property() sets;
+
+  @property() filter = "";
 
   async _toggle_set(prefix) {
     const state = this.sets[prefix].active;
@@ -26,63 +43,110 @@ export class CustomIconsSelectSetCard extends LitElement {
     });
   }
 
+  _handleSearch(ev) {
+    if (this.filter === ev.target.value) {
+      return;
+    }
+    this.filter = ev.target.value ?? "";
+  }
+
   render() {
+    const _columns = {
+      toggle: {
+        title: "Enabled",
+        sortable: true,
+        template: (set) => html`
+          <ha-switch
+            .checked=${set.active}
+            @change=${() => this._toggle_set(set.prefix)}
+          >
+          </ha-switch>
+        `,
+        type: "icon",
+        valueColumn: "active",
+      },
+      prefix: {
+        title: "prefix",
+        sortable: true,
+        filterable: true,
+        template: (set) => html`
+          <span
+            style="
+            font-family: monospace;
+            ${set.active ? "color: var(--primary-color);" : ""}
+            "
+          >
+            ${set.prefix}:
+          </span>
+        `,
+      },
+      name: {
+        title: "Name",
+        sortable: true,
+        filterable: true,
+        flex: 2,
+        template: (set) => html`
+          ${set.name}
+          ${set.author
+            ? html` (by
+                <a
+                  href="${set.author.url}"
+                  target="_blank"
+                  style="color: var(--primary-color);"
+                >
+                  ${set.author.name}
+                </a>
+                )`
+            : ""}
+        `,
+      },
+      sample_icons: {
+        title: "Sample",
+        flex: 2,
+        template: (set) => html`
+          ${set.sample_icons?.[0]?.renderer == "iconify"
+            ? html`
+                <a
+                  href="https://icon-sets.iconify.design/${set.prefix}/"
+                  target="_blank"
+                  style="color: var(--primary-color);"
+                >
+                  <ha-icon .icon=${"mdi:open-in-new"}> </ha-icon>
+                </a>
+              `
+            : ""}
+          ${set.sample_icons?.map((i) => {
+            return html` <custom-icons-icon .icon=${i}> </custom-icons-icon> `;
+          })}
+        `,
+      },
+    };
+
+    const _rows = Object.keys(this.sets).map((k) => this.sets[k]);
+
     return html`
-      <ha-card outlined>
-        <h1 class="card-header">Icon sets</h1>
+      <ha-card outlined header="Icon sets">
         <div class="card-content">
           <p>Only enabled icon sets will be available.</p>
           <p>Remember to refresh your browser after enabling new icon sets.</p>
 
-          ${Object.keys(this.sets).map((prefix) => {
-            const set = this.sets[prefix];
-            return html`
-              <ha-settings-row>
-                <span slot="heading">
-                  ${set.name} (<span
-                    class="prefix ${set.active ? "active" : ""}"
-                    >${prefix}:</span
-                  >)
-                </span>
-                <span slot="description">
-                  <div>
-                    ${set.total} icons
-                    ${set.author
-                      ? html`by ${set.author.name} -
-                          <a href="${set.author.url}" target="_blank">
-                            ${set.author.url}
-                          </a>`
-                      : ""}
-                  </div>
-                  ${set.sample_icons
-                    ? html` <div class="samples">
-                        ${set.sample_icons?.map((i) => {
-                          return html`<custom-icons-icon
-                            .icon=${i}
-                          ></custom-icons-icon>`;
-                        })}
-                        ${set.sample_icons?.[0]?.renderer == "iconify"
-                          ? html`
-                              <a
-                                href="https://icon-sets.iconify.design/${prefix}/"
-                                target="_blank"
-                              >
-                                <ha-icon .icon=${"mdi:open-in-new"}> </ha-icon>
-                              </a>
-                            `
-                          : ""}
-                      </div>`
-                    : ""}
-                </span>
-
-                <ha-switch
-                  .checked=${set.active}
-                  @change=${() => this._toggle_set(prefix)}
+          <ha-data-table
+            .columns=${_columns}
+            .data=${_rows}
+            auto-height
+            .filter=${this.filter}
+          >
+            <div slot="header">
+              <div class="table-header">
+                <ha-input-search
+                  appearance="outlined"
+                  .value=${this.filter}
+                  @input=${this._handleSearch}
                 >
-                </ha-switch>
-              </ha-settings-row>
-            `;
-          })}
+                </ha-input-search>
+              </div>
+            </div>
+          </ha-data-table>
         </div>
       </ha-card>
     `;
@@ -90,36 +154,35 @@ export class CustomIconsSelectSetCard extends LitElement {
 
   static get styles() {
     return css`
-      .card-header {
+      .table-header {
         display: flex;
+        align-items: center;
+        --mdc-shape-small: 0;
+        height: 56px;
+        width: 100%;
         justify-content: space-between;
+        padding-left: calc(
+          var(--ha-space-4) + var(--data-table-inset-left, 0px)
+        );
+        padding-right: calc(
+          var(--ha-space-4) + var(--data-table-inset-right, 0px)
+        );
+        gap: var(--ha-space-4);
+        box-sizing: border-box;
+        border-bottom: 1px solid var(--divider-color);
+        overflow-x: auto;
+        scrollbar-width: none;
+        background: var(
+          --ha-panel-toolbar-background,
+          var(--ha-panel-background, var(--primary-background-color))
+        );
       }
-      a {
-        color: var(--primary-color);
-        text-decoration: none;
-      }
-      .prefix {
-        font-family: monospace;
-      }
-      .prefix.active {
-        color: var(--primary-color);
+      ha-input-search {
+        flex: 1;
       }
       ha-icon-button > * {
         display: flex;
         color: var(--primary-text-color);
-      }
-      .samples * {
-        vertical-align: bottom;
-      }
-      custom-icons-icon {
-        fill: currentColor;
-        font-size: 2.5em;
-        vertical-align: top;
-        margin-right: 4px;
-        transition: font-size 0.2s;
-      }
-      custom-icons-icon:hover {
-        color: var(--accent-color);
       }
     `;
   }

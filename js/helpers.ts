@@ -67,6 +67,7 @@ export const renderIcon = (icon) => {
 export const renderIconHTML = (icon) => {
   const icn = renderIcon(icon);
   if (!icn) return "";
+  if (!icn.innerSVG) return "";
 
   return iconToHTML(icn.innerSVG, icn.attributes);
 };
